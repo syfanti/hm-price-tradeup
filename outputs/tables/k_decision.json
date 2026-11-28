@@ -1,0 +1,4 @@
+{
+  "k": 3,
+  "reason": "Two groups have the highest silhouette, 0.46 against 0.33 at three. That cut only separates customers who buy the cheap version more often from customers who buy it less often, and inside the first group the habit still runs from about a quarter of product types to a half. Three is the first number that pulls out a smaller group whose typical member buys the cheap version on most purchases. From three to ten the silhouette stays near 0.30, so further groups only thin the same behavior."
+}

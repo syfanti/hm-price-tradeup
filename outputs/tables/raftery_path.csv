@@ -1,0 +1,34 @@
+round,phase,variable,bic_difference,components,selected_so_far,chosen
+1,try,mean_price_percentile,-2.499964466551319e-07,1,(none),False
+1,try,cheap_share,466.3673562492313,2,(none),False
+1,try,strict_type_share,30005.205999871905,6,(none),True
+1,try,price_percentile_std,222.57781526224062,2,(none),False
+1,try,log_n_purchases,1076.7586624270443,6,(none),False
+1,try,log_n_product_types,710.5710863047916,6,(none),False
+1,try,log_typical_price,15155.100253916498,6,(none),False
+1,add,strict_type_share,30005.205999871905,6,strict_type_share,True
+2,try,mean_price_percentile,-1121.357023405084,6,strict_type_share,False
+2,try,cheap_share,-921.4348914463626,6,strict_type_share,False
+2,try,price_percentile_std,-623.6539797837559,5,strict_type_share,False
+2,try,log_n_purchases,1562.873405628361,6,strict_type_share,False
+2,try,log_n_product_types,818.2435931943382,6,strict_type_share,False
+2,try,log_typical_price,5554.809775847373,5,strict_type_share,True
+2,add,log_typical_price,5554.809775847373,5,"strict_type_share, log_typical_price",True
+2,keep,strict_type_share,20404.91552180278,5,"strict_type_share, log_typical_price",False
+2,keep,log_typical_price,5554.809775847373,5,"strict_type_share, log_typical_price",False
+3,try,mean_price_percentile,68.93099082709887,6,"strict_type_share, log_typical_price",False
+3,try,cheap_share,238.45681285713363,6,"strict_type_share, log_typical_price",True
+3,try,price_percentile_std,-6033.75260716445,5,"strict_type_share, log_typical_price",False
+3,try,log_n_purchases,-978.4343310344411,6,"strict_type_share, log_typical_price",False
+3,try,log_n_product_types,-1683.2611869772463,6,"strict_type_share, log_typical_price",False
+3,add,cheap_share,238.45681285713363,6,"strict_type_share, log_typical_price, cheap_share",True
+3,keep,strict_type_share,20229.237993309493,6,"strict_type_share, log_typical_price, cheap_share",False
+3,keep,log_typical_price,6714.701480150876,6,"strict_type_share, log_typical_price, cheap_share",False
+3,keep,cheap_share,238.45681285713363,6,"strict_type_share, log_typical_price, cheap_share",False
+4,try,mean_price_percentile,-6276.488879149405,6,"strict_type_share, log_typical_price, cheap_share",False
+4,try,price_percentile_std,-2558.431383714007,6,"strict_type_share, log_typical_price, cheap_share",False
+4,try,log_n_purchases,-4075.16050674084,6,"strict_type_share, log_typical_price, cheap_share",False
+4,try,log_n_product_types,-4820.039362683228,6,"strict_type_share, log_typical_price, cheap_share",False
+0,final_keep,strict_type_share,20229.237993309493,6,"strict_type_share, log_typical_price, cheap_share",True
+0,final_keep,log_typical_price,6714.701480150876,6,"strict_type_share, log_typical_price, cheap_share",True
+0,final_keep,cheap_share,238.45681285713363,6,"strict_type_share, log_typical_price, cheap_share",True

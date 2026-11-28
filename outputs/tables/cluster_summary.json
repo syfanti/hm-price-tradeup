@@ -1,0 +1,80 @@
+{
+  "k": 3,
+  "reason": "Two groups have the highest silhouette, 0.46 against 0.33 at three. That cut only separates customers who buy the cheap version more often from customers who buy it less often, and inside the first group the habit still runs from about a quarter of product types to a half. Three is the first number that pulls out a smaller group whose typical member buys the cheap version on most purchases. From three to ten the silhouette stays near 0.30, so further groups only thin the same behavior.",
+  "n_customers": 660691,
+  "columns": [
+    "strict_type_share",
+    "log_typical_price",
+    "cheap_share"
+  ],
+  "n_init": 20,
+  "seed": 42,
+  "diag_sample": 8000,
+  "silhouette_by_k": [
+    {
+      "k": 2,
+      "silhouette": 0.4611783110242758
+    },
+    {
+      "k": 3,
+      "silhouette": 0.32774812955686156
+    },
+    {
+      "k": 4,
+      "silhouette": 0.30393199401676274
+    },
+    {
+      "k": 5,
+      "silhouette": 0.307754663396075
+    },
+    {
+      "k": 6,
+      "silhouette": 0.29201809570256776
+    },
+    {
+      "k": 7,
+      "silhouette": 0.29292701847819974
+    },
+    {
+      "k": 8,
+      "silhouette": 0.29266385214123664
+    },
+    {
+      "k": 9,
+      "silhouette": 0.29619023895981134
+    },
+    {
+      "k": 10,
+      "silhouette": 0.29449731892644115
+    }
+  ],
+  "final_silhouette_on_sample": 0.32750541070473677,
+  "unscaled_customers_moved": 231004,
+  "unscaled_share_moved": 0.3496399981231771,
+  "ward_disagree": 2670,
+  "ward_sample": 8000,
+  "gmm_k": 10,
+  "gmm_disagree": 4703,
+  "scaler_mean": {
+    "strict_type_share": 0.10166239276364121,
+    "log_typical_price": -3.7106747159361793,
+    "cheap_share": 0.27823655887120163
+  },
+  "scaler_scale": {
+    "strict_type_share": 0.15646260522968808,
+    "log_typical_price": 0.2859627562359419,
+    "cheap_share": 0.16183366022109905
+  },
+  "example_customer": {
+    "raw": {
+      "strict_type_share": 0.0,
+      "log_typical_price": -4.078537944239303,
+      "cheap_share": 0.05555555555555555
+    },
+    "standardized": {
+      "strict_type_share": -0.6497552090124038,
+      "log_typical_price": -1.2864025831378092,
+      "cheap_share": -1.375986942465595
+    }
+  }
+}

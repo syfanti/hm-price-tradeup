@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving customers off the cheapest version</title>
+<style>
+  :root {
+    --bg: #f3efe6;
+    --paper: #fffcf7;
+    --ink: #221c16;
+    --muted: #5e574e;
+    --line: #e3d9cc;
+    --green: #1b4d3e;
+    --green-soft: #e6f2ec;
+    --clay: #8c3d22;
+    --clay-soft: #f8efe8;
+    --focus: #1b4d3e;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 8px;
+    background: var(--green);
+  }
+  .layout {
+    width: min(1120px, calc(100% - 2.4rem));
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 2.75rem;
+    padding: 2.25rem 0 5rem;
+  }
+  .toc {
+    position: sticky;
+    top: 1.25rem;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+  .toc p {
+    margin: 0 0 0.45rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+  .toc a {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 0.28rem 0.4rem;
+    border-left: 2px solid transparent;
+  }
+  .toc a.current {
+    color: var(--green);
+    border-left-color: var(--green);
+    background: var(--green-soft);
+  }
+  .mast { margin-bottom: 2.2rem; }
+  .eyebrow, .stepnum, .tag, figcaption, .card .meta, footer, th {
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .eyebrow {
+    margin: 0 0 0.4rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 0.74rem;
+    color: var(--green);
+  }
+  h1 {
+    margin: 0 0 0.7rem;
+    font-size: clamp(2rem, 4vw, 3.1rem);
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  .lede { font-size: 1.22rem; margin: 0; max-width: 42rem; }
+  h2 {
+    margin: 0 0 0.55rem;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  h3 { margin: 0 0 0.4rem; font-size: 1.15rem; line-height: 1.3; }
+  p { margin: 0 0 0.85rem; }
+  section { margin: 0 0 3.4rem; scroll-margin-top: 1rem; }
+  .stepnum {
+    margin: 0 0 0.25rem;
+    color: var(--green);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+  }
+  a { color: var(--green); }
+  strong { font-weight: 650; }
+  .decision, figure, .card {
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .decision {
+    margin: 1.1rem 0;
+    padding: 0.95rem 1.05rem 0.35rem;
+    border-left: 4px solid var(--clay);
+    background: var(--clay-soft);
+  }
+  .decision .tag { color: var(--clay); }
+  .tag {
+    margin: 0 0 0.2rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+  }
+  figure {
+    margin: 1.1rem 0 1.2rem;
+    padding: 0.85rem 0.85rem 0.7rem;
+  }
+  figure img { width: 100%; height: auto; display: block; }
+  figcaption {
+    margin: 0.7rem 0.15rem 0.15rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  figcaption strong { color: var(--ink); font-weight: 650; }
+  .cards { display: grid; gap: 0.7rem; margin: 1rem 0; }
+  .card { padding: 0.85rem 1rem 0.8rem; border-top: 4px solid var(--green); }
+  .card h3 { margin-bottom: 0.2rem; }
+  .card .meta { margin: 0 0 0.45rem; color: var(--muted); font-size: 0.86rem; }
+  .bar { height: 6px; background: #efe7dc; margin: 0.35rem 0 0.55rem; }
+  .bar i { display: block; height: 100%; }
+  table { width: 100%; border-collapse: collapse; font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.92rem; background: var(--paper); }
+  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.78rem; }
+  .scroll { overflow-x: auto; border: 1px solid var(--line); margin: 0.8rem 0 1rem; }
+  footer { color: var(--muted); font-size: 0.85rem; }
+  ol.plain, ul.plain { margin: 0.3rem 0 1rem; padding-left: 1.2rem; }
+  li { margin: 0.25rem 0; }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; width: min(760px, calc(100% - 1.4rem)); padding-top: 1.2rem; }
+    .toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 0.35rem; }
+    .toc p { width: 100%; }
+    .toc a { border-left: 0; background: var(--paper); border: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" aria-label="Steps">
+    <p>Steps</p>
+    <a href="#job">1. What you want</a>
+    <a href="#table">2. The data</a>
+    <a href="#look">3. Look first</a>
+    <a href="#columns">4. Which columns</a>
+    <a href="#distance">5. Distance</a>
+    <a href="#kmeans">6. K-Means</a>
+    <a href="#howmany">7. How many groups</a>
+    <a href="#sides">8. Every side</a>
+    <a href="#second">9. Second opinion</a>
+    <a href="#names">10. Names and actions</a>
+  </nav>
+  <main>
+    <header class="mast">
+      <p class="eyebrow">H&amp;M · customer segmentation</p>
+      <h1>Moving customers off the cheapest version</h1>
+      <p class="lede">The aim is to get customers who always buy the cheapest version of a product type to buy a higher-priced version of that same type. The groups below are built for that aim, and for no other.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <p><strong>Why:</strong> the reason for the choice. <strong>Evidence:</strong> what the data showed.</p>
+      </div>
+    </header>
+
+    <section id="job">
+      <p class="stepnum">Step 1</p>
+      <h2>Decide what you want</h2>
+      <p>H&amp;M wants a short list of customer types, a plain description of each type, and one idea for how to move the right people up a price tier inside a product type they already buy. A product type is something like trousers, a dress, or a sweater. A version is one article of that type.</p>
+      <p>That is <strong>clustering</strong>: putting similar customers in the same group. Nobody labels the right groups in advance. A different task would be predicting whether a named customer will accept a dearer article. There is no record of such an offer in this data, so there is nothing to predict.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Find groups. Don't predict a response.</h3>
+        <p><strong>Why:</strong> the action is an offer aimed at a type of customer. The file has purchases, not campaign results.</p>
+        <p><strong>Evidence:</strong> in Step 3 the habit of buying the cheap version is a pile at zero plus a long tail, not a smooth line that a prediction would ride.</p>
+      </div>
+    </section>
+
+    <section id="table">
+      <p class="stepnum">Step 2</p>
+      <h2>Get to know the data</h2>
+      <p>Three tables, from the H&amp;M Personalized Fashion Recommendations competition. Transactions run from 20 September 2018 to 22 September 2020.</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Table</th><th>Rows</th><th>What a row is</th><th>Problems</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>customers.csv</td><td>1,371,980</td><td>One customer. Age, club status, fashion-news frequency, a hashed postal code.</td><td>No duplicate ids. Age is missing for 15,861. Club status is missing for 6,062.</td></tr>
+            <tr><td>articles.csv</td><td>105,542</td><td>One article, with a product type.</td><td>No duplicate ids. 131 product-type names, one of them “Unknown”.</td></tr>
+            <tr><td>transactions_train.csv</td><td>31,788,324</td><td>One purchase: who, which article, a price, a channel, a date.</td><td>1,362,281 distinct buyers. Price is already scaled. It is not euros.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The price column runs from about 0.00002 to 0.59. Every comparison below stays in those units. Channel is only a 1 or a 2. Channel 2 is 22,379,862 of the purchases, about 70%. The file does not say which number is the store.</p>
+      <p>The customer id and the postal code are labels. They do not describe how someone shops. Age, club status, fashion news, and channel are kept so a group can be described later. They are not used to form the groups. The offer is a price step inside a product type, not a life-stage campaign, and Step 10 shows that the groups do not differ in age anyway.</p>
+      <p>“The cheapest version” is not a column. It has to be built.</p>
+      <ul class="plain">
+        <li>A version is an article. Its price is the <strong>median price paid</strong> for that article, so one sale does not turn a dearer article into a cheap one.</li>
+        <li>Articles with fewer than 30 sales do not get a stable price. That leaves 66,069 articles.</li>
+        <li>Inside a product type, a version is cheap when its median price is at or below the 25th percentile of those medians.</li>
+        <li>A type is kept only when it has at least 8 priced articles and the upper-quartile version costs at least 1.25 times the lower-quartile version. Otherwise there is no higher-priced version to offer.</li>
+        <li>The type name “Unknown” is dropped. It is not a product type a customer chooses a version of.</li>
+      </ul>
+      <p>Of 117 types with a stable price, 82 are kept and 35 are dropped. The dropped ones are types with too few articles, or no price gap at all. Hair ties have 23 articles and the lower quartile equals the upper quartile: every version costs the same, so there is nothing to trade up to. The smallest gap among the kept types is rings, at just over 1.25. The typical kept type has an upper quartile about 1.6 times the lower quartile.</p>
+      <figure>
+        <img src="outputs/figures/type_price_ratios.png" alt="Histogram of the price gap inside each product type. A vertical line marks 1.25.">
+        <figcaption><strong>Figure 1.</strong> Upper-quartile price divided by lower-quartile price, for each product type with a stable price. The line is 1.25. Types on the line or to the left are not used. The horizontal axis stops at the 98th percentile so one very wide type does not squash the rest.</figcaption>
+      </figure>
+      <p>Trousers are the most common kept type. Six of their versions, from cheapest to dearest:</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Median price (scaled)</th><th>Position in the type</th><th>Cheap version?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>0.004</td><td>0.00</td><td>Yes</td></tr>
+            <tr><td>0.022</td><td>0.17</td><td>Yes</td></tr>
+            <tr><td>0.033</td><td>0.40</td><td>No</td></tr>
+            <tr><td>0.041</td><td>0.60</td><td>No</td></tr>
+            <tr><td>0.051</td><td>0.74</td><td>No</td></tr>
+            <tr><td>0.422</td><td>1.00</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The dearest trouser costs about a hundred times the cheapest. A customer who lives at 0.004 should be shown something near 0.033, not the article at 0.422.</p>
+      <p>A purchase counts only when its article is a kept version. That is 31,198,506 purchases and 1,358,167 customers. “Always” is not visible from a handful of purchases or from a single product type, so a customer enters the segmentation only with at least 10 of these purchases and at least 3 product types. That leaves <strong>660,691 customers</strong>. Left out: 688,957 with fewer than 10 purchases, 8,194 with 10 or more purchases but fewer than 3 types, and 325 who met the counts but had a column that could not be computed.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Price a version by its median, keep types with a real gap, and require 10 purchases across 3 types.</h3>
+        <p><strong>Why:</strong> the objective is about the version, not the receipt on one day, and only about types where a dearer version exists. A customer with two purchases cannot be someone who “always” does anything.</p>
+        <p><strong>Evidence:</strong> 35 types have no usable gap, including hair ties, where every priced article has the same median. 82 types remain. The 660,691 customers are the people the offer could be about.</p>
+      </div>
+    </section>
+
+    <section id="look">
+      <p class="stepnum">Step 3</p>
+      <h2>Look at the data before doing anything else</h2>
+      <p>For each eligible customer the candidates are:</p>
+      <ul class="plain">
+        <li><strong>Mean price position.</strong> Average place of the articles they buy inside the type. 0 is the cheapest version, 1 is the dearest.</li>
+        <li><strong>Cheap share.</strong> Share of purchases that are cheap versions.</li>
+        <li><strong>Strict type share.</strong> Among types they bought at least twice, the share where every purchase was a cheap version. This is the “always” measure.</li>
+        <li><strong>Spread of the price position</strong> across their purchases. A customer who sometimes buys cheap and sometimes buys dear has a wide spread.</li>
+        <li><strong>Log of the purchase count</strong> and <strong>log of the number of product types.</strong> How established the pattern is.</li>
+        <li><strong>Log of the typical version price.</strong> So a small step up is not confused with how expensive their basket already is.</li>
+      </ul>
+      <figure>
+        <img src="outputs/figures/distributions.png" alt="Four histograms: price position, cheap share, always-cheap types, and log purchase count.">
+        <figcaption><strong>Figure 2.</strong> All 660,691 eligible customers. Price position is one hump around 0.45. Cheap share humps around 0.25, with a spike at zero. The “always” measure is a spike at zero and a thin tail. Most customers are never cheap on every purchase of a type.</figcaption>
+      </figure>
+      <figure>
+        <img src="outputs/figures/price_position_vs_cheap_share.png" alt="Scatter of cheap share against average price position.">
+        <figcaption><strong>Figure 3.</strong> A sample of 4,000 customers. Cheap share and average position say almost the same thing: the correlation on everyone eligible is −0.85. Customers sit in a band, not in separate clouds, when you look at these two columns alone.</figcaption>
+      </figure>
+      <p>Purchase count and number of types are also nearly the same column: correlation 0.84. Log typical price moves with average position (correlation 0.71) but not perfectly. A customer can buy the cheap version of an expensive type.</p>
+      <p>Nothing here is a data error to delete. The spike at zero on the “always” measure is the behavior the objective is about. The customers at the high end of cheap share are rare, and they are the ones a trade-up offer is for.</p>
+    </section>
+
+    <section id="columns">
+      <p class="stepnum">Step 4</p>
+      <h2>Choose which columns form the groups</h2>
+      <h3>Question 1: does the column matter for the purpose?</h3>
+      <p>The seven columns above can change who we would offer a step up to, or how large that step should be. Customer id, postal code, age, club status, fashion news, and channel cannot. They stay out of the test. Age could change the tone of an ad, but it does not change which price tier to show.</p>
+      <h3>Question 2: does the column help tell groups apart?</h3>
+      <p>The test is the one from Raftery and Dean (2006), the same comparison used in class. It adds columns one at a time. For each candidate it asks whether a Gaussian mixture on the columns chosen so far plus this one is clearer than the mixture without it, after subtracting what an ordinary regression on the chosen columns would already explain. Clearer is a BIC difference. Above zero, the column helps. The mixture is allowed up to 6 components. Counts and the price level are logged first, because a Gaussian mixture is a poor model of a raw count.</p>
+      <p>A full mixture on all 660,691 customers is not practical. The test uses a fixed sample of <strong>5,000</strong>, seed 42.</p>
+      <figure>
+        <img src="outputs/figures/column_test.png" alt="Bar chart of the BIC difference for each candidate in each round. Green bars are the columns that were added.">
+        <figcaption><strong>Figure 4.</strong> The column test, round by round. Above zero means the column makes the groups clearer. The green bar is the column added in that round.</figcaption>
+      </figure>
+      <ol class="plain">
+        <li>On its own, the strict type share helps by about +30,000. Log typical price is next, at +15,000. Average price position is about zero: Figure 2 already showed it is one hump, and one hump is not a grouping.</li>
+        <li>With the strict share chosen, log typical price still helps (+5,555). Purchase count helps too (+1,563), but less. Cheap share and average position now score below zero: given the strict share, they mostly repeat it.</li>
+        <li>With the strict share and the price level chosen, cheap share helps again, by +238. Average position is only +69. Purchase count has fallen below zero. The price level already carried what the purchase count was adding.</li>
+        <li>With those three chosen, every remaining column is below zero. Average position is now −6,276. It repeats cheap share (correlation −0.85) and cannot pay for an extra column.</li>
+      </ol>
+      <p>The final check: removing the strict share hurts by about +20,000, removing the price level by about +6,700, removing cheap share by +238. All three stay.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Form the groups from the strict type share, the log typical price, and the cheap share.</h3>
+        <p><strong>Why:</strong> the strict share is the “always” habit, the cheap share is how often the habit shows up on a single purchase, and the price level says how large a step up would be. The other candidates either repeat these or do not separate anyone.</p>
+        <p><strong>Evidence:</strong> Figure 4. From here on, every step uses these three columns.</p>
+      </div>
+    </section>
+
+    <section id="distance">
+      <p class="stepnum">Step 5</p>
+      <h2>Measure how far apart two customers are</h2>
+      <p>Distance is straight-line distance, the distance K-Means uses. It is only fair if one step in each column counts the same. The strict share and the cheap share are both between 0 and 1. Their typical spreads are 0.156 and 0.162. The log price has a spread of 0.286, almost twice as wide, and it is on a completely different scale: its average is −3.71.</p>
+      <p>Standardizing subtracts the average and divides by the spread, so 1 means one typical step from average. One eligible customer, as an example:</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Column</th><th>Average</th><th>Typical spread</th><th>This customer</th><th>Standardized</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Strict type share</td><td>0.102</td><td>0.156</td><td>0.000</td><td>−0.65</td></tr>
+            <tr><td>Log typical price</td><td>−3.711</td><td>0.286</td><td>−4.079</td><td>−1.29</td></tr>
+            <tr><td>Cheap share</td><td>0.278</td><td>0.162</td><td>0.056</td><td>−1.38</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Without standardizing, the log price would dominate because its raw spread is the largest. Refitting the same three groups on the raw columns moves <strong>231,004 of the 660,691 customers, 35%</strong>.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Use straight-line distance, measured after standardizing.</h3>
+        <p><strong>Why:</strong> the units are not the same, and the objective cares about the habit as much as about the price level.</p>
+        <p><strong>Evidence:</strong> the spreads are 0.156, 0.286, and 0.162. Skipping this step moves 35% of customers.</p>
+      </div>
+    </section>
+
+    <section id="kmeans">
+      <p class="stepnum">Step 6</p>
+      <h2>Let K-Means find the groups</h2>
+      <p>K-Means puts a center in each group and gives every customer to the nearest center. It then moves each center to the average of the customers it holds, and repeats until the centers stop. Each center is the average member of its group: an average strict share, an average log price, an average cheap share.</p>
+      <p>The result depends on where the centers start. The fit is run <strong>20 times</strong> from different starts and the best run is kept. The starts are fixed with seed <strong>42</strong>, so a rerun gives the same groups. The fit uses all 660,691 eligible customers. Step 7 explains why there are three groups.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Run K-Means 20 times from different starts and keep the best run.</h3>
+        <p><strong>Why:</strong> one unlucky start can hide a group.</p>
+        <p><strong>Evidence:</strong> the same seed and the same 20 starts reproduce the centers in Step 10.</p>
+      </div>
+    </section>
+
+    <section id="howmany">
+      <p class="stepnum">Step 7</p>
+      <h2>Choose how many groups</h2>
+      <p>The silhouette asks, for each customer, whether their own group is clearly closer than the next one. Near 1 means yes. Near 0 means they are on a border. The average over a fixed sample of 8,000 customers, seed 42:</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Groups</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Silhouette</td><td>0.46</td><td>0.33</td><td>0.30</td><td>0.31</td><td>0.29</td><td>0.29</td><td>0.29</td><td>0.30</td><td>0.29</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figure>
+        <img src="outputs/figures/silhouette.png" alt="Silhouette score from 2 to 10 groups. The score is highest at 2 and then flat.">
+        <figcaption><strong>Figure 5.</strong> Silhouette on the sample of 8,000. The marked point is the three groups kept below. The silhouette of those three, using the centers fit on everyone, is 0.33 on the same sample.</figcaption>
+      </figure>
+      <p>Two groups win on the score, and not by a little. That cut separates customers whose cheap share is about 0.21 from customers whose cheap share is about 0.48. Inside the second of those, the strict share still runs from about 0.25 at the median to 0.50 at the 90th percentile. A person who is always cheap on a quarter of their types and a person who is always cheap on half of them would get the same offer.</p>
+      <p>Three is the first number that pulls those apart. On the sample, about 12% of customers land in a group whose typical member buys the cheap version on most purchases (cheap share about 0.55, strict share about 0.40). The other two are “cheap about a third of the time, but rarely on every purchase of a type” and “rarely cheap at all”. Four and more do not lift the silhouette. They only thin the same three behaviors. From three to ten the score stays between 0.29 and 0.31.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Use three groups, and treat the cut as softer than the silhouette’s favourite.</h3>
+        <p><strong>Why:</strong> two groups hide the difference the objective needs, between buying the cheap version most of the time and buying it only sometimes. Three is the first split that separates those offers. Further splits do not.</p>
+        <p><strong>Evidence:</strong> Figure 5. Two scores 0.46. Three scores 0.33. Four through ten stay near 0.30. Step 9 checks whether another method sees the same three.</p>
+      </div>
+    </section>
+
+    <section id="sides">
+      <p class="stepnum">Step 8</p>
+      <h2>Look at the groups from every side</h2>
+      <p>The centers were fit on everyone. The picture is a sample of 2,500 of them, so the points stay readable. Group 0 is orange, group 1 is blue, group 2 is green. The names are in Step 10. Blue is the cheap-version habit, orange is sometimes cheap, green is already off the cheapest version.</p>
+      <figure>
+        <img src="outputs/figures/pair_plot.png" alt="A grid of the three columns against each other, coloured by group.">
+        <figcaption><strong>Figure 6.</strong> Every pair of the three columns. On the diagonal, the histogram of that column. Blue sits higher on both shares and lower on the log price. Green and orange both pile up at a strict share of zero, and they separate on the cheap share and on the price.</figcaption>
+      </figure>
+      <p>No pair shows all three groups as tidy separated clouds. The strict share is mostly a spike at zero, and blue is the tail of that spike. Green and orange overlap on the strict share and come apart once the cheap share or the price is in the picture. That is why Step 4 kept three columns, and why the silhouette in Step 7 was only 0.33.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Read the groups across all three columns, not from the strict share alone.</h3>
+        <p><strong>Why:</strong> two of the groups look the same on the “always” column and differ on how often a single purchase is cheap, and on the price level.</p>
+        <p><strong>Evidence:</strong> Figure 6.</p>
+      </div>
+    </section>
+
+    <section id="second">
+      <p class="stepnum">Step 9</p>
+      <h2>Get a second opinion</h2>
+      <p>K-Means prefers round groups of similar size. Two other methods, on the same 8,000 customers and the same standardized columns, ask whether the three groups are an accident of that preference.</p>
+      <ul class="plain">
+        <li><strong>Ward’s method</strong> builds the groups by merging the closest customers, and is asked for three groups.</li>
+        <li><strong>A Gaussian mixture</strong> lets a group be wide in one column and narrow in another. It chooses its own number of groups with BIC, tried from 1 to 10. Lower BIC is better.</li>
+      </ul>
+      <p>Ward disagrees with K-Means on <strong>2,670 of the 8,000</strong> customers, after the labels are matched. The disagreement is not spread evenly. Of the 990 customers K-Means put in the cheap-habit group, Ward puts 986 in one group. That group is not an accident of the starting centers. Ward draws it wider: it also pulls in 905 customers K-Means had called “sometimes cheap”. And Ward moves 1,652 of the 3,802 higher-priced customers into the middle group. The soft boundary is between those two larger groups.</p>
+      <p>The mixture does not confirm three. Its BIC falls, jumps, and is lowest at 10, the top of the range that was tried (about 35, against about 14,500 at three and about 61,000 at one). The scores are not smooth: five is better than six, and eight is almost as low as ten. That is what happens when one column is a pile of zeros and the groups are not ellipses. The mixture disagrees with K-Means on 4,703 of the 8,000. It is not used to replace the three groups.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Keep the three groups. Treat the boundary between “sometimes cheap” and “already higher-priced” as the uncertain one.</h3>
+        <p><strong>Why:</strong> Ward keeps the cheap-habit customers together, which is the group the objective needs. It does not agree on where the other two groups split, and the mixture does not see three round clouds at all. The three groups are a summary that changes the offer, not a claim that customers sit in three tight balls.</p>
+        <p><strong>Evidence:</strong> 986 of 990 cheap-habit customers stay together under Ward. 2,670 of 8,000 labels differ, mostly between the two larger groups. The mixture’s BIC is lowest at 10.</p>
+      </div>
+    </section>
+
+    <section id="names">
+      <p class="stepnum">Step 10</p>
+      <h2>Name the groups and suggest an action</h2>
+      <p>Each group is named from its center, the average member, and the medians are here because the strict share is skewed. Not every member matches the average. Age, club, and channel were not used to form the groups. They are almost the same in every group: median age 30 or 31, club status active for 96–98%, fashion news “Regularly” for about 40%. The groups are not age groups. The higher-priced group uses channel 2 on 71% of purchases, against 58–59% in the other two. The file still does not say what channel 2 is.</p>
+
+      <div class="cards">
+        <article class="card" style="border-top-color:#0072B2">
+          <h3>Cheap-version habit</h3>
+          <p class="meta">78,000 people · 12% · median cheap share 53% · median share of types that are always cheap 38% · median 18 purchases across 8 types · median age 31</p>
+          <div class="bar" aria-hidden="true"><i style="width:25%; background:#0072B2"></i></div>
+          <p>They buy the cheap version on most purchases. On about two in five of the types they buy more than once, every purchase was the cheap one. Their typical version is the lowest of the three groups, at 0.017 in the file’s scaled price. On a type they already buy, show the next tier up, not a different category and not the dearest version. In trousers, that is a step from about 0.004 toward 0.033, not a jump to 0.422.</p>
+        </article>
+        <article class="card" style="border-top-color:#E69F00">
+          <h3>Sometimes the cheap version</h3>
+          <p class="meta">270,849 people · 41% · median cheap share 33% · median share of types that are always cheap 7% · median 30 purchases across 12 types · median age 30</p>
+          <div class="bar" aria-hidden="true"><i style="width:87%; background:#E69F00"></i></div>
+          <p>One purchase in three is a cheap version, but it is rarely every purchase of that type. Their typical version costs 0.022, about 30% above the habit group. Do not treat them as a habit to break. Offer the next tier only on the types where they still buy the cheap version, and leave the price alone on the types where they already buy higher.</p>
+        </article>
+        <article class="card" style="border-top-color:#009E73">
+          <h3>Already off the cheapest version</h3>
+          <p class="meta">311,842 people · 47% · median cheap share 17% · median share of types that are always cheap 0% · median 28 purchases across 11 types · median age 31</p>
+          <div class="bar" aria-hidden="true"><i style="width:100%; background:#009E73"></i></div>
+          <p>Their typical version costs 0.030, about 1.8 times the habit group’s, and their average position inside the type is 0.51, the middle of the range rather than the bottom. This objective does not ask them to pay more. A further price increase is a different campaign.</p>
+        </article>
+      </div>
+      <p>These actions are ideas to test. The data has no past campaigns, so it cannot show what works.</p>
+      <p>A new buyer is not a reason to refit K-Means. Standardize their three columns with the averages and spreads in Step 5, and put them in the group with the nearest center. If the second center is not clearly farther than the first, treat the label as uncertain. That close call is most likely the boundary between “sometimes the cheap version” and “already off the cheapest version”, which is the split Ward did not agree on.</p>
+      <div class="decision">
+        <p class="tag">Decision</p>
+        <h3>Spend the trade-up offer on the cheap-version habit, narrow it for the sometimes-cheap group, and do not aim it at the third group.</h3>
+        <p><strong>Why:</strong> the objective is one price step inside a type the customer already buys. Only one group does that buying as a habit. The largest group has already taken the step.</p>
+        <p><strong>Evidence:</strong> the medians above, and the trousers ladder in Step 2. The habit group is 12% of the eligible customers, 78,000 people, which is small enough to be a campaign and large enough to matter.</p>
+      </div>
+    </section>
+
+    <footer>
+      <p>Seed 42. Column test on 5,000 customers. Silhouette, Ward, and the mixture on 8,000. K-Means on all 660,691 eligible customers, 20 starts. Code in this repository: <code>src/build_features.py</code>, <code>src/select_columns.py</code>, <code>src/cluster.py</code>, <code>src/profile.py</code>.</p>
+    </footer>
+  </main>
+</div>
+<script>
+  const links = [...document.querySelectorAll(".toc a")];
+  const sections = links.map(a => document.querySelector(a.getAttribute("href")));
+  function mark() {
+    let current = 0;
+    sections.forEach((section, i) => {
+      if (section.getBoundingClientRect().top < 120) current = i;
+    });
+    links.forEach((a, i) => a.classList.toggle("current", i === current));
+  }
+  document.addEventListener("scroll", mark, { passive: true });
+  mark();
+</script>
+</body>
+</html>

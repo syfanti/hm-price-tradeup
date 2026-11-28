@@ -1,0 +1,20 @@
+{
+  "sample_size": 5000,
+  "seed": 42,
+  "g_max": 6,
+  "candidates": [
+    "mean_price_percentile",
+    "cheap_share",
+    "strict_type_share",
+    "price_percentile_std",
+    "log_n_purchases",
+    "log_n_product_types",
+    "log_typical_price"
+  ],
+  "selected": [
+    "strict_type_share",
+    "log_typical_price",
+    "cheap_share"
+  ],
+  "n_eligible": 660691
+}

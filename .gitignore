@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+
+# Customer-level extracts and the raw competition files stay out of git.
+# Kaggle's rules do not allow redistributing the competition data.
+*.parquet
+segment_labels.csv
