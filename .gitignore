@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
+.ipynb_checkpoints/
 data/
 
 # Customer-level extracts and the raw competition files stay out of git.

@@ -52,10 +52,47 @@ def connect() -> duckdb.DuckDBPyConnection:
     return con
 
 
+def collapse_duplicate_purchases(con: duckdb.DuckDBPyConnection) -> tuple[int, int]:
+    """Keep one copy of a purchase that is identical on every column.
+
+    The same date, customer, article, price, and channel is one purchase.
+    A repeated row would otherwise count as several sales and could move
+    the article's median price. Replaces the transactions view with a table.
+    """
+    con.execute(
+        """
+        CREATE OR REPLACE TABLE transactions_distinct AS
+        SELECT DISTINCT
+               t_dat,
+               customer_id,
+               article_id,
+               price,
+               sales_channel_id
+        FROM transactions
+        """
+    )
+    raw = int(con.execute("SELECT count(*) FROM transactions").fetchone()[0])
+    distinct = int(con.execute("SELECT count(*) FROM transactions_distinct").fetchone()[0])
+    kind = con.execute(
+        """
+        SELECT table_type
+        FROM information_schema.tables
+        WHERE table_schema = 'main' AND table_name = 'transactions'
+        """
+    ).fetchone()
+    if kind is not None and kind[0] == "VIEW":
+        con.execute("DROP VIEW transactions")
+    else:
+        con.execute("DROP TABLE IF EXISTS transactions")
+    con.execute("ALTER TABLE transactions_distinct RENAME TO transactions")
+    return raw, distinct
+
+
 def prepare_versions(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Article prices, type spread, and the cheap-version flag.
 
     Expects tables named transactions, articles, and customers.
+    transactions must already be the collapsed purchase table.
     """
     con.execute(
         f"""
@@ -389,6 +426,15 @@ def build(rebuild: bool = False) -> None:
         f"{audit['n_transactions']:,} transactions, "
         f"{audit['n_customers']:,} customers, {audit['n_articles']:,} articles"
     )
+    log("collapsing purchases that are identical on every column")
+    raw_n, distinct_n = collapse_duplicate_purchases(con)
+    audit["n_transactions_raw"] = raw_n
+    audit["n_transactions"] = distinct_n
+    audit["n_duplicate_purchases_removed"] = raw_n - distinct_n
+    log(
+        f"kept {distinct_n:,} distinct purchases, "
+        f"removed {raw_n - distinct_n:,} exact copies"
+    )
     log("pricing each article and deciding which product types have a step up")
     types = prepare_versions(con)
     types["kept"] = types["kept"].astype(bool)
@@ -478,8 +524,9 @@ def self_test() -> None:
             )
 
     def buy(customer: str, article_id: int, times: int, channel: int = 2) -> None:
-        for _ in range(times):
-            rows.append(("2020-06-01", customer, article_id, prices[article_id], channel))
+        for i in range(times):
+            day = f"2020-06-{i + 1:02d}"
+            rows.append((day, customer, article_id, prices[article_id], channel))
 
     buy("always", 1, 4)
     buy("always", 21, 4)
@@ -493,6 +540,14 @@ def self_test() -> None:
     buy("thin", 1, 2)
     buy("one-type", 1, 12)
     con.executemany("INSERT INTO transactions VALUES (?, ?, ?, ?, ?)", rows)
+    # An exact copy of one real purchase. It must not add a sale.
+    con.execute(
+        """
+        INSERT INTO transactions
+        SELECT * FROM transactions
+        WHERE customer_id = 'always' AND article_id = 1 AND t_dat = DATE '2020-06-01'
+        """
+    )
     con.executemany(
         "INSERT INTO customers VALUES (?, ?, ?, ?)",
         [
@@ -504,6 +559,8 @@ def self_test() -> None:
         ],
     )
 
+    raw_n, distinct_n = collapse_duplicate_purchases(con)
+    assert raw_n == distinct_n + 1
     prepare_versions(con)
     kept = set(
         con.execute(

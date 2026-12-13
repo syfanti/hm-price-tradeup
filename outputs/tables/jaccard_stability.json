@@ -1,0 +1,104 @@
+{
+  "n_customers": 635277,
+  "n_boot": 100,
+  "n_init": 50,
+  "seed": 42,
+  "columns": [
+    "strict_type_share",
+    "cheap_share",
+    "log_typical_price"
+  ],
+  "scaling": "min-max 0 to 1 on the full eligible table",
+  "options": [
+    {
+      "k": 2,
+      "n": 635277,
+      "counts": [
+        485552,
+        149725
+      ],
+      "mean_jaccard": [
+        0.999,
+        0.996
+      ],
+      "weakest": 0.996,
+      "stable": true,
+      "seconds": 781.6,
+      "centers_scaled": [
+        [
+          0.0298,
+          0.2165,
+          0.5261
+        ],
+        [
+          0.2809,
+          0.4672,
+          0.4499
+        ]
+      ],
+      "centers": [
+        {
+          "strict_type_share": 0.03,
+          "cheap_share": 0.216,
+          "typical_price": 0.02634
+        },
+        {
+          "strict_type_share": 0.281,
+          "cheap_share": 0.467,
+          "typical_price": 0.01956
+        }
+      ]
+    },
+    {
+      "k": 3,
+      "n": 635277,
+      "counts": [
+        317056,
+        72177,
+        246044
+      ],
+      "mean_jaccard": [
+        0.997,
+        0.99,
+        0.993
+      ],
+      "weakest": 0.99,
+      "stable": true,
+      "seconds": 1517.3,
+      "centers_scaled": [
+        [
+          0.0187,
+          0.1584,
+          0.5449
+        ],
+        [
+          0.4084,
+          0.52,
+          0.4358
+        ],
+        [
+          0.0857,
+          0.3551,
+          0.482
+        ]
+      ],
+      "centers": [
+        {
+          "strict_type_share": 0.019,
+          "cheap_share": 0.158,
+          "typical_price": 0.02835
+        },
+        {
+          "strict_type_share": 0.408,
+          "cheap_share": 0.52,
+          "typical_price": 0.01851
+        },
+        {
+          "strict_type_share": 0.086,
+          "cheap_share": 0.355,
+          "typical_price": 0.02217
+        }
+      ]
+    }
+  ]
+}
